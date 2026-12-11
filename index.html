@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oyun Gecemiz</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#e5483b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Oyun Gecemiz">
+<meta name="claude:search" content="Two-player game night for a couple playing apart on phones or tablets. Three games: a bomb defusal game where one player sees the bomb and the other reads a rule manual, a cooperative secret-agent word game for two, and a wall-and-pawn strategy board race. Games open with a shared four-digit code and sync live when both are in the room. Warm tomato-red and paper styling with a dark steel bomb case.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: oyun gecesi, şakacı ama özenli · IDEA: masaya açılmış bir kutu oyunu; bomba ise çelik bir kasa
+   PICTURE: her oyunun kendisi (bomba kasası, kelime tablosu, koridor tahtası) ekranın kahramanı
+   COLOUR: domates kırmızısı bant, kâğıt zemin, gece mürekkebi; deniz yeşili = başarı, sarı = vurgu
+   TYPE: Rubik (başlık 800, metin 400), sayaç Share Tech Mono · LAYOUT: telefon önce, tek sütun, 560px ortalı */
+:root{color-scheme:light dark;--bg:light-dark(#fbf4ec,#141016);--ink:light-dark(#1d1820,#f3ece4);--card:light-dark(#fff,#211b25);--line:light-dark(#eadfd3,#362c3d);--mut:light-dark(#6b6170,#ada3b2);--red:#e5483b;--redd:light-dark(#c8352a,#ff6a5c);--teal:#139c90;--yel:#f4c430;--sh:0 1px 0 var(--line),0 8px 24px light-dark(#3a1d1014,#0006)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+.btn{min-height:46px;padding:10px 18px;border-radius:14px;font-weight:700;background:var(--red);color:#fff;box-shadow:0 3px 0 #9e2a20}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #9e2a20}
+.btn.alt{background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--line) inset,0 3px 0 var(--line)}
+.btn.teal{background:var(--teal);box-shadow:0 3px 0 #0b6b62}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);margin:14px 0}
+.mut{color:var(--mut);font-size:14px}
+.seg{display:inline-flex;background:var(--line);border-radius:12px;padding:3px}
+.seg button{padding:8px 14px;border-radius:10px;font-weight:600;min-height:40px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px #0002}
+.note{border-radius:14px;padding:12px 14px;margin:12px 0;font-size:15px;background:light-dark(#fff1c9,#3a3016);color:light-dark(#5a4500,#f7e3a6)}
+.note.ok{background:light-dark(#d9f3ef,#123a36);color:light-dark(#0b5a52,#a8eee5)}
+.note.bad{background:light-dark(#fde0dc,#45191a);color:light-dark(#8e2218,#ffb4ab)}
+input{font:inherit;font-size:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:46px}
+details summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--red);color:#fff;padding:10px 0}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px;min-height:44px}
+.brand svg{flex:none}
+.pill{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;background:#0000002e;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pill i{width:8px;height:8px;border-radius:50%;background:#ffffff80}
+.pill.on i{background:#7dffb0;box-shadow:0 0 8px #7dffb0}
+</style>
+<header class="top"><div class="wrap">
+ <button class="brand" data-a="home" aria-label="Ana menü"><svg width="28" height="28" viewBox="0 0 28 28"><rect x="2" y="6" width="24" height="16" rx="5" fill="#fff"/><circle cx="9" cy="14" r="3" fill="#e5483b"/><rect x="17" y="10" width="5" height="3" rx="1.5" fill="#1d1820"/><rect x="17" y="15" width="5" height="3" rx="1.5" fill="#1d1820"/></svg>Oyun Gecemiz</button>
+ <span class="pill" id="sync"><i></i><span>Bağlantı aranıyor</span></span>
+</div></header>
+
+<style>
+.hero{padding:22px 0 6px}
+.hero h1{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.games{display:grid;gap:14px;margin:16px 0 30px}
+.game{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;text-align:left;background:var(--card);border-radius:22px;padding:12px;box-shadow:var(--sh);width:100%}
+.game .art{height:112px;border-radius:16px;display:grid;place-items:center;overflow:hidden}
+.game h2{font-size:21px;font-weight:800}
+.game p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;margin-top:8px;background:var(--line)}
+</style>
+<main id="app" class="wrap"><section class="hero"><h1>Bu gece ne oynuyoruz?</h1><p class="mut">Yükleniyor…</p></section></main>
+
+<style>
+/* ===== Bomba ===== */
+.case{background:linear-gradient(#4a4f57,#363a41);border-radius:22px;padding:12px;color:#e9ecef;box-shadow:0 10px 30px #0005,inset 0 1px 0 #ffffff30;margin:12px 0}
+.bhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#22252a;border-radius:14px;padding:10px 12px}
+.timer{font:700 44px/1 'Share Tech Mono',monospace;color:#ff4d3d;text-shadow:0 0 12px #ff4d3d88;letter-spacing:2px}
+.strikes{display:flex;gap:6px}.strikes b{width:26px;height:26px;border-radius:50%;border:2px solid #6a6f78;display:grid;place-items:center;font-size:14px}
+.strikes b.x{background:#ff4d3d;border-color:#ff4d3d;color:#fff}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.plate{background:#f4f1e8;color:#222;border-radius:8px;padding:6px 10px;font:700 18px 'Share Tech Mono',monospace;letter-spacing:2px}
+.plate small{display:block;font:600 10px Rubik,system-ui,sans-serif;letter-spacing:0;color:#666}
+.bat{display:flex;gap:4px;align-items:center;background:#22252a;border-radius:8px;padding:6px 8px;font-size:12px}
+.bat i{width:12px;height:22px;border-radius:3px;background:linear-gradient(#e8b64a 0 30%,#2f2f2f 30%);position:relative}
+.ind{background:#22252a;border-radius:8px;padding:6px 8px;font:700 13px Rubik,system-ui,sans-serif;display:flex;gap:6px;align-items:center}
+.ind i{width:10px;height:10px;border-radius:50%;background:#555}.ind i.on{background:#fff6b0;box-shadow:0 0 8px #fff6b0}
+.mod{background:#2b2e34;border-radius:16px;padding:12px;margin-top:10px;position:relative;box-shadow:inset 0 0 0 2px #ffffff10}
+.mod h3{font-size:14px;font-weight:700;color:#b9bec7;margin-bottom:8px;padding-right:26px}
+.mod .led{position:absolute;top:12px;right:12px;width:14px;height:14px;border-radius:50%;background:#4a4f57;box-shadow:inset 0 1px 2px #0008}
+.mod.done .led{background:#3ddc84;box-shadow:0 0 10px #3ddc84}
+.mod.done{opacity:.8}
+.flash{animation:fl .5s}@keyframes fl{0%,100%{box-shadow:0 10px 30px #0005}30%{box-shadow:0 0 0 6px #ff4d3d,0 0 40px #ff4d3d}}
+.wires svg{width:100%;display:block}
+.bbwrap{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:14px;align-items:center;justify-items:center}
+#bigbtn{width:150px;height:150px;border-radius:50%;font:800 24px Rubik,system-ui,sans-serif;box-shadow:0 8px 0 #0007,inset 0 -6px 0 #0003,inset 0 4px 0 #fff4;touch-action:none;user-select:none;-webkit-user-select:none}
+#bigbtn.down{transform:translateY(6px);box-shadow:0 2px 0 #0007,inset 0 -6px 0 #0003}
+#strip{width:22px;height:140px;border-radius:11px;background:#1a1c20;box-shadow:inset 0 0 0 2px #ffffff14}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.key{background:#e9e4d6;color:#1c1c1e;border-radius:12px;height:84px;font-size:40px;display:grid;place-items:center;position:relative;box-shadow:0 4px 0 #9c9686}
+.key i{position:absolute;top:8px;left:8px;width:9px;height:9px;border-radius:50%;background:#777}.key.ok i{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 #9c9686}
+.dials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.dial{display:grid;gap:4px}
+.dial button{background:#41454d;border-radius:8px;min-height:40px;font-size:16px;color:#e9ecef}
+.dial b{background:#c8f7c5;color:#123;border-radius:8px;text-align:center;font:700 26px/48px 'Share Tech Mono',monospace;box-shadow:inset 0 2px 6px #0005}
+.mz{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center}
+.mz svg{width:100%;max-width:230px;aspect-ratio:1;display:block;background:#1d2024;border-radius:12px}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:3px}
+.pad button{background:#41454d;border-radius:10px;color:#fff;font-size:20px}
+.over{text-align:center;padding:26px 16px;border-radius:22px;margin:12px 0}
+.over h2{font-size:46px;font-weight:800}
+.over.boom{background:radial-gradient(circle at 50% 30%,#ffd34d,#ff7a2f 35%,#c8241b 70%);color:#fff}
+.over.win{background:var(--teal);color:#fff}
+.code{font:700 40px/1 'Share Tech Mono',monospace;letter-spacing:6px}
+.roles{display:grid;gap:12px}
+.role{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);text-align:left;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;width:100%}
+.role b{display:block;font-size:19px}.role span{font-size:14px;color:var(--mut)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:10px 14px;border-radius:12px;background:var(--line);font-weight:600;min-height:44px}
+.chip.on{background:var(--ink);color:var(--bg)}
+/* ===== Kılavuz ===== */
+.man{background:light-dark(#fffdf6,#1d1a16);border-radius:18px;padding:16px;box-shadow:var(--sh);margin:12px 0}
+.man h2{font-size:22px;font-weight:800;margin-bottom:6px;color:var(--redd)}
+.man h3{font-size:16px;margin:14px 0 6px}
+.man ol{padding-left:22px;margin:6px 0}.man li{margin:6px 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:3}
+.tabs button{flex:none;padding:8px 12px;border-radius:10px;background:var(--line);font-weight:600;font-size:14px;min-height:40px}
+.wb{border-left:4px solid var(--red);padding:2px 0 2px 12px;margin:10px 0}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cols div{background:light-dark(#f1ebde,#2a2620);border-radius:10px;padding:6px 0;text-align:center;font-size:26px;line-height:1.35}
+.cols div small{display:block;font-size:12px;color:var(--mut)}
+.wl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font:700 15px 'Share Tech Mono',monospace}
+.wl span{background:light-dark(#f1ebde,#2a2620);border-radius:8px;padding:6px;text-align:center}
+.mazes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mazes svg{width:100%;aspect-ratio:1;display:block;background:light-dark(#f1ebde,#2a2620);border-radius:10px}
+.stat{display:flex;gap:12px;flex-wrap:wrap;font-weight:700}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* ===== Gizli Ajan ===== */
+.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0}
+.tile{position:relative;aspect-ratio:1/1.02;border-radius:10px;background:light-dark(#efe6d8,#2b2430);font-weight:700;font-size:11px;line-height:1.1;padding:3px;display:grid;place-items:center;text-align:center;overflow-wrap:anywhere;box-shadow:0 2px 0 var(--line)}
+.tile.mG{box-shadow:inset 0 0 0 3px #1fae5b}
+.tile.mX{background:#1d1820;color:#f3ece4}
+.tile.mX::after{content:'';position:absolute;inset:auto 4px 4px auto;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.tile.f{background:var(--teal);color:#fff;box-shadow:none}
+.tile.f::before{content:'✓';position:absolute;top:2px;right:5px;font-size:12px}
+.tile.boom{background:var(--red);color:#fff}
+.tile.sel{outline:3px solid var(--yel);outline-offset:1px;transform:scale(1.04)}
+.tile .nm{position:absolute;bottom:3px;width:8px;height:8px;border-radius:2px;background:#8a7f8f}
+.tile .na{left:4px}.tile .nb{right:4px;background:#b98a2e}
+.tokens{display:flex;gap:4px}.tokens i{width:13px;height:13px;border-radius:50%;background:var(--teal)}.tokens i.u{background:var(--line)}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:4}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+/* ===== Koridor ===== */
+.kboard{width:100%;max-width:520px;aspect-ratio:1;display:block;margin:10px auto;touch-action:manipulation}
+.kinfo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kp{border-radius:14px;padding:10px;background:var(--card);box-shadow:var(--sh);font-size:14px}
+.kp b{font-size:16px}.kp.now{box-shadow:0 0 0 3px var(--yel)}
+.wallbar{display:flex;gap:3px;margin-top:6px}.wallbar i{width:7px;height:16px;border-radius:2px;background:#a0703a}.wallbar i.u{background:var(--line)}
+</style>
+
+<script src="peerjs.min.js"></script>
+<script>
+/* ===== Ortak: tohumlu rastgele ===== */
+function seedOf(s){let h=2166136261;for(const ch of String(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function RNG(s){let a=seedOf(s);return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ri=(R,n)=>Math.floor(R()*n), pick=(R,a)=>a[ri(R,a.length)];
+function shuf(R,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(R,i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function newCode(){return String(1000+Math.floor(Math.random()*9000))}
+
+/* ===== BOMBA: sabitler ===== */
+const WC={kirmizi:['kırmızı','#e0362c'],mavi:['mavi','#2f6fe0'],sari:['sarı','#f2c230'],beyaz:['beyaz','#f2f2ec'],siyah:['siyah','#1c1c1e']};
+const WK=Object.keys(WC);
+const IND=['FRK','KAR','SND','BOB','CLR','NSA','TRN'];
+const SER='ABCDEFGHJKLMNPRSTUVXZ';
+const BCOL=['kirmizi','mavi','sari','beyaz'];
+const BLAB=['BAS','TUT','İPTAL','PATLAT'];
+const STRIP=['mavi','beyaz','sari','kirmizi'];
+const SYM=['Ω','Ψ','Ξ','Σ','λ','ζ','ϟ','ϑ','ϖ','Ж','Ѣ','Ѫ','Ѭ','Ѯ','Ѱ','Ѳ','Җ','Ҩ','Ӂ','Ӭ','¶','©','¿','★','☆','§','∂','Ђ'];
+const WORDS=['ARABA','BALIK','BULUT','ÇİÇEK','DENİZ','DOLAP','ELMAS','FENER','GÜNEŞ','HAYAL','KALEM','KAPAK','KÖPEK','LİMON','MASAL','MEYVE','NOKTA','ORMAN','PASTA','PERDE','SABAH','SEHPA','SOKAK','TAVAN','VAPUR','ZEMİN','KUTUP','KİRAZ','ASLAN','CEVİZ','DÜNYA','EKMEK','HAVUÇ','İNCİR','KABAK','LOKUM','MAKAS'];
+const ALPHA='ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+const LV={1:{ad:'Çaylak',t:300,mods:['wires','button','keypad'],wn:[3,4]},
+          2:{ad:'Usta',t:270,mods:['wires','button','keypad','password'],wn:[4,5]},
+          3:{ad:'Efsane',t:270,mods:['wires','button','keypad','password','maze'],wn:[5,6]}};
+const MZ=6;
+
+/* koşul atomları */
+function atomText(a){const n=a.c?WC[a.c][0]:'';switch(a.t){
+ case'none':return`hiç ${n} kablo yoksa`;case'last':return`son kablo ${n} ise`;case'many':return`birden fazla ${n} kablo varsa`;
+ case'one':return`tam olarak bir ${n} kablo varsa`;case'first':return`ilk kablo ${n} ise`;case'odd':return`seri numarasının son rakamı tek ise`;
+ case'even':return`seri numarasının son rakamı çift ise`;case'vowel':return`seri numarasında sesli harf (A, E, U) varsa`;
+ case'bat':return`bombada ${a.k} taneden fazla pil varsa`;case'ind':return`yanan ${a.l} göstergesi varsa`;case'indoff':return`sönük ${a.l} göstergesi varsa`;
+ case'bc':return`düğme ${WC[a.c][0]} ise`;case'bl':return`düğmede “${a.l}” yazıyorsa`;}}
+function atomEval(a,w,b,btn){const cnt=w?w.filter(x=>x===a.c).length:0;switch(a.t){
+ case'none':return cnt===0;case'last':return w[w.length-1]===a.c;case'many':return cnt>1;case'one':return cnt===1;case'first':return w[0]===a.c;
+ case'odd':return b.last%2===1;case'even':return b.last%2===0;case'vowel':return /[AEU]/.test(b.serial);
+ case'bat':return b.bat>a.k;case'ind':return b.ind.some(i=>i.l===a.l&&i.on);case'indoff':return b.ind.some(i=>i.l===a.l&&!i.on);
+ case'bc':return btn.c===a.c;case'bl':return btn.l===a.l;}return false}
+const condText=c=>c.map(atomText).join(' ve ');
+const condEval=(c,w,b,btn)=>c.every(a=>atomEval(a,w,b,btn));
+
+function factAtom(R){const r=ri(R,6);if(r===0)return{t:'odd'};if(r===1)return{t:'even'};if(r===2)return{t:'vowel'};
+ if(r===3)return{t:'bat',k:1+ri(R,2)};if(r===4)return{t:'ind',l:pick(R,IND)};return{t:'indoff',l:pick(R,IND)}}
+function factAtomW(R){return R()<0.18?{t:'bc',c:pick(R,BCOL)}:factAtom(R)}
+function wireAtom(R){return{t:pick(R,['none','last','many','one','first']),c:pick(R,WK)}}
+function actText(x){if(x.t==='pos')return`${x.k+1}. kabloyu kes`;if(x.t==='last')return'son kabloyu kes';
+ return`${x.t==='lastc'?'son':'ilk'} ${WC[x.c][0]} kabloyu kes`}
+function actIndex(x,w){if(x.t==='pos')return x.k;if(x.t==='last')return w.length-1;if(x.t==='lastc')return w.lastIndexOf(x.c);return w.indexOf(x.c)}
+
+/* ===== Kılavuz (sadece koda bağlı) ===== */
+function manual(code){
+ const R=RNG('M'+code), m={code,wires:{}};
+ for(const n of [3,4,5,6]){
+  const rules=[],seen=new Set();
+  while(rules.length<4){
+   const cond=[];const r=R();
+   if(r<0.35)cond.push(wireAtom(R));else if(r<0.6)cond.push(factAtomW(R));else{cond.push(wireAtom(R));cond.push(factAtomW(R))}
+   const g=cond.find(a=>['last','many','one','first'].includes(a.t));
+   let act;const q=R();
+   if(g&&q<0.45)act={t:q<0.22?'lastc':'firstc',c:g.c};else if(q<0.6)act={t:'last'};else act={t:'pos',k:ri(R,n-1)};
+   const key=condText(cond),ak=actText(act);if(seen.has(key)||seen.has(ak))continue;seen.add(key);seen.add(ak);rules.push({cond,act});
+  }
+  m.wires[n]={rules,def:{t:'pos',k:ri(R,n)}};
+ }
+ const br=[];const bseen=new Set();
+ while(br.length<4){const r=R();let cond;
+  if(r<0.3)cond=[{t:'bc',c:pick(R,BCOL)},{t:'bl',l:pick(R,BLAB)}];
+  else if(r<0.55)cond=[{t:'bl',l:pick(R,BLAB)},factAtom(R)];
+  else if(r<0.8)cond=[{t:'bc',c:pick(R,BCOL)}];
+  else cond=[factAtom(R)];
+  const k=condText(cond);if(bseen.has(k))continue;bseen.add(k);br.push({cond,act:R()<0.5?'tap':'hold'})}
+ m.button={rules:br,def:R()<0.5?'tap':'hold'};
+ const digs=shuf(R,[1,2,3,4,5]);m.strip={};STRIP.forEach((s,i)=>m.strip[s]=digs[i]);
+ m.cols=[];for(let i=0;i<5;i++)m.cols.push(shuf(R,SYM).slice(0,7));
+ m.words=WORDS.slice().sort((a,b)=>a.localeCompare(b,'tr'));
+ m.mazes=[];const used=new Set();
+ for(let k=0;k<4;k++){
+  const mz=genMaze(R);let mk;
+  do{mk=[ri(R,MZ*MZ),ri(R,MZ*MZ)]}while(mk[0]===mk[1]||used.has(mk[0])||used.has(mk[1]));
+  used.add(mk[0]);used.add(mk[1]);mz.mk=mk;m.mazes.push(mz)}
+ return m}
+
+function genMaze(R){// open.r[i]: i ile sağındaki açık; open.d[i]: altındaki açık
+ const N=MZ*MZ,r=Array(N).fill(false),d=Array(N).fill(false),vis=Array(N).fill(false),st=[ri(R,N)];vis[st[0]]=true;
+ while(st.length){const c=st[st.length-1],x=c%MZ,y=Math.floor(c/MZ),nb=[];
+  if(x>0&&!vis[c-1])nb.push([c-1,'L']);if(x<MZ-1&&!vis[c+1])nb.push([c+1,'R']);
+  if(y>0&&!vis[c-MZ])nb.push([c-MZ,'U']);if(y<MZ-1&&!vis[c+MZ])nb.push([c+MZ,'D']);
+  if(!nb.length){st.pop();continue}
+  const [n,dir]=pick(R,nb);if(dir==='R')r[c]=true;if(dir==='L')r[n]=true;if(dir==='D')d[c]=true;if(dir==='U')d[n]=true;vis[n]=true;st.push(n)}
+ return{r,d}}
+function mazeCan(mz,c,dir){const x=c%MZ,y=Math.floor(c/MZ);
+ if(dir==='R')return x<MZ-1&&mz.r[c];if(dir==='L')return x>0&&mz.r[c-1];if(dir==='D')return y<MZ-1&&mz.d[c];if(dir==='U')return y>0&&mz.d[c-MZ];return false}
+function mazeDist(mz,a,b){const q=[a],dist={[a]:0};while(q.length){const c=q.shift();if(c===b)return dist[c];
+ for(const [dir,dd] of [['R',1],['L',-1],['D',MZ],['U',-MZ]])if(mazeCan(mz,c,dir)&&dist[c+dd]===undefined){dist[c+dd]=dist[c]+1;q.push(c+dd)}}return -1}
+
+/* ===== Bomba (kod + seviye) ===== */
+function bomb(code,level){
+ const L=LV[level],R=RNG('B'+code+'/'+level),M=manual(code);
+ let s='';for(let i=0;i<5;i++)s+=R()<0.55?SER[ri(R,SER.length)]:String(ri(R,10));s+=String(ri(R,10));
+ const facts={serial:s,last:+s[5],bat:ri(R,5),ind:shuf(R,IND).slice(0,1+ri(R,3)).map(l=>({l,on:R()<0.5}))};
+ const B={code,level,facts,mods:L.mods.slice(),time:L.t};
+ const btn={c:pick(R,BCOL),l:pick(R,BLAB)};let ba=null;
+ M.button.rules.forEach(r=>{if(ba===null&&condEval(r.cond,null,facts,btn))ba=r.act});
+ btn.act=ba||M.button.def;btn.strip=pick(R,STRIP);btn.digit=M.strip[btn.strip];B.button=btn;
+ const n=pick(R,L.wn),w=[];for(let i=0;i<n;i++)w.push(pick(R,WK));
+ const wr=M.wires[n];let ans=null,ri_=-1;
+ wr.rules.forEach((r,i)=>{if(ans===null&&condEval(r.cond,w,facts,btn)){const k=actIndex(r.act,w);if(k>=0){ans=k;ri_=i}}});
+ if(ans===null)ans=actIndex(wr.def,w);
+ B.wires={w,ans,rule:ri_};
+ let col,syms;for(;;){col=ri(R,5);syms=shuf(R,M.cols[col]).slice(0,4);
+  const ok=M.cols.filter(c=>syms.every(x=>c.includes(x))).length===1;if(ok)break}
+ B.keypad={show:syms,order:M.cols[col].filter(x=>syms.includes(x))};
+ const target=pick(R,M.words);let dials;
+ for(;;){dials=[];for(let i=0;i<5;i++){const set=new Set([target[i]]);while(set.size<6)set.add(ALPHA[ri(R,ALPHA.length)]);dials.push(shuf(R,[...set]))}
+  const ok=M.words.filter(wd=>[...wd].every((ch,i)=>dials[i].includes(ch))).length===1;if(ok)break}
+ B.password={target,dials,start:dials.map(()=>ri(R,6))};
+ const mi=ri(R,4),mz=M.mazes[mi];let a,b;do{a=ri(R,MZ*MZ);b=ri(R,MZ*MZ)}while(mazeDist(mz,a,b)<6);
+ B.maze={i:mi,start:a,goal:b,mk:mz.mk};
+ return B}
+
+/* ===== GİZLİ AJAN İKİLİ ===== */
+const DW=['ELMA','KÖPRÜ','AY','KRAL','GEMİ','KALE','ORMAN','ANAHTAR','SAAT','BULUT','KAHVE','ŞEKER','DENİZ','YILAN','TAÇ','KİTAP','PİYANO','UÇAK','ROBOT','HAYALET','BALIK','ARI','MUM','YILDIZ','KAR','ATEŞ','TREN','PARA','KAPI','AYNA','ÇAY','PİZZA','TAVŞAN','KEDİ','ASLAN','PENGUEN','DAĞ','ADA','ÇÖL','NEHİR','KÖY','OKUL','HASTANE','MÜZE','SİNEMA','BALON','KUŞ','KANAT','KALP','GÖZ','EL','DİŞ','SAÇ','ŞAPKA','ELBİSE','AYAKKABI','YÜZÜK','ÇANTA','TELEFON','KAMERA','HARİTA','PUSULA','ÇADIR','KAMP','GÜNEŞ','YAĞMUR','FIRTINA','BUZ','LİMON','ÇİLEK','KİRAZ','PEYNİR','EKMEK','BAL','SÜT','ŞARAP','KUTU','HEDİYE','DOĞUM GÜNÜ','DÜĞÜN','DANS','ŞARKI','GİTAR','DAVUL','RESİM','HEYKEL','KULE','SARAY','PRENSES','EJDERHA','CADI','BÜYÜ','SİHİR','ZAMAN','UZAY','GEZEGEN','ROKET','DOKTOR','POLİS','AŞÇI','PİLOT','KORSAN','HAZİNE','ALTIN','ELMAS','KARINCA','ÖRÜMCEK','KELEBEK','ÇİÇEK','AĞAÇ','YAPRAK','TOHUM','BAHÇE','HAVUZ','PLAJ','DALGA','KUM','KABUK','İNCİ','YASTIK','BATTANİYE','RÜYA','UYKU','GECE','SABAH','BAYRAK','TOP','KALEM','DEFTER','MEKTUP','PUL','ŞEMSİYE','TUZ','BİBER','ÇORBA','BIÇAK','KAŞIK','TABAK','BARDAK','LAMBA','PERDE','PENCERE','MERDİVEN','ASANSÖR','BALKON','ÇATI','BACA','NOEL','VİYANA','KONYA','DONDURMA','ÇİKOLATA','PATLAMIŞ MISIR','FİLM','OYUN','ZAR','SATRANÇ','KART'];
+function duetSetup(code){const R=RNG('D'+code),words=shuf(R,DW).slice(0,25);
+ const pairs=[];const add=(k,n)=>{for(let i=0;i<n;i++)pairs.push(k)};
+ add('GG',3);add('GN',5);add('NG',5);add('GX',1);add('XG',1);add('XX',1);add('XN',1);add('NX',1);add('NN',7);
+ const p=shuf(R,pairs);return{words,A:p.map(x=>x[0]),B:p.map(x=>x[1])}}
+function duetState(code,log){const d=duetSetup(code);
+ const s={d,found:new Set(),neu:{A:new Set(),B:new Set()},turns:9,giver:'A',over:null,boom:-1,gc:0,last:null};
+ const left=side=>d[side].some((k,i)=>k==='G'&&!s.found.has(i));
+ const end=()=>{s.turns--;s.gc=0;const o=s.giver==='A'?'B':'A';if(left(o))s.giver=o;if(s.turns<=0&&!s.over)s.over='time'};
+ for(const a of log){if(s.over)break;
+  if(a==='p'){if(s.gc<1)continue;s.last={t:'pass',by:s.giver};end();continue}
+  const m=/^g(\d{1,2})$/.exec(a);if(!m)continue;const i=+m[1];if(i>24||s.found.has(i)||s.neu[s.giver].has(i))continue;
+  const k=d[s.giver][i];s.gc++;
+  if(k==='G'){s.found.add(i);s.last={t:'ok',i,by:s.giver};if(s.found.size===15)s.over='win';else if(!left(s.giver)){s.last.t='okend';end()}}
+  else if(k==='X'){s.over='lose';s.boom=i;s.last={t:'x',i,by:s.giver}}
+  else{s.neu[s.giver].add(i);s.last={t:'n',i,by:s.giver};end()}}
+ return s}
+
+/* ===== KORİDOR ===== */
+function korState(log){const s={p:[[8,4],[0,4]],walls:new Set(),wl:[10,10],turn:0,over:-1,n:0};
+ for(const a of log){if(s.over>=0)break;const m=/^([mhv]) (\d) (\d)$/.exec(a);if(!m)continue;const t=m[1],r=+m[2],c=+m[3];
+  if(t==='m'){if(!korMoves(s,s.turn).some(x=>x[0]===r&&x[1]===c))continue;s.p[s.turn]=[r,c];
+   if((s.turn===0&&r===0)||(s.turn===1&&r===8)){s.over=s.turn}}
+  else{if(s.wl[s.turn]<1||!wallOk(s,t,r,c))continue;s.walls.add(`${t} ${r} ${c}`);s.wl[s.turn]--}
+  s.turn=1-s.turn;s.n++}
+ return s}
+function blocked(W,r,c,dr,dc){if(dr===1)return W.has(`h ${r} ${c}`)||W.has(`h ${r} ${c-1}`);
+ if(dr===-1)return W.has(`h ${r-1} ${c}`)||W.has(`h ${r-1} ${c-1}`);
+ if(dc===1)return W.has(`v ${r} ${c}`)||W.has(`v ${r-1} ${c}`);
+ return W.has(`v ${r} ${c-1}`)||W.has(`v ${r-1} ${c-1}`)}
+const inb=(r,c)=>r>=0&&r<9&&c>=0&&c<9;
+function korMoves(s,who){const [r,c]=s.p[who],[or,oc]=s.p[1-who],out=[];
+ for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){if(blocked(s.walls,r,c,dr,dc))continue;const nr=r+dr,nc=c+dc;if(!inb(nr,nc))continue;
+  if(nr===or&&nc===oc){const br=nr+dr,bc=nc+dc;
+   if(inb(br,bc)&&!blocked(s.walls,nr,nc,dr,dc))out.push([br,bc]);
+   else for(const [pr,pc] of dr?[[0,1],[0,-1]]:[[1,0],[-1,0]]){const xr=nr+pr,xc=nc+pc;if(inb(xr,xc)&&!blocked(s.walls,nr,nc,pr,pc))out.push([xr,xc])}}
+  else out.push([nr,nc])}
+ return out}
+function pathLen(W,start,goalRow){const q=[start],seen=new Set([start.join()]),dist={[start.join()]:0};
+ while(q.length){const [r,c]=q.shift();if(r===goalRow)return dist[r+','+c];
+  for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){const nr=r+dr,nc=c+dc;if(!inb(nr,nc)||blocked(W,r,c,dr,dc))continue;const k=nr+','+nc;if(seen.has(k))continue;seen.add(k);dist[k]=dist[r+','+c]+1;q.push([nr,nc])}}
+ return -1}
+function wallOk(s,t,r,c){if(r<0||r>7||c<0||c>7)return false;const W=s.walls;
+ if(t==='h'){if(W.has(`h ${r} ${c}`)||W.has(`h ${r} ${c-1}`)||W.has(`h ${r} ${c+1}`)||W.has(`v ${r} ${c}`))return false}
+ else{if(W.has(`v ${r} ${c}`)||W.has(`v ${r-1} ${c}`)||W.has(`v ${r+1} ${c}`)||W.has(`h ${r} ${c}`))return false}
+ const W2=new Set(W);W2.add(`${t} ${r} ${c}`);return pathLen(W2,s.p[0],0)>=0&&pathLen(W2,s.p[1],8)>=0}
+
+/* ===== Senkron günlüğü birleştirme ===== */
+const LOGRE={duet:/^(p|g\d{1,2})$/,kor:/^[mhv] \d \d$/};
+function cleanLog(g,l){return Array.isArray(l)&&l.length<=400&&l.every(x=>typeof x==='string'&&LOGRE[g].test(x))?l:null}
+function isPrefix(a,b){return a.length<=b.length&&a.every((x,i)=>x===b[i])}
+function mergeLog(mine,theirs,myPeer,theirPeer){if(isPrefix(theirs,mine))return null;if(isPrefix(mine,theirs))return theirs;
+ return (theirPeer<myPeer)?theirs:null}
+if(typeof module!=='undefined')module.exports={RNG,manual,bomb,condText,actText,duetSetup,duetState,korState,korMoves,wallOk,pathLen,mergeLog,WORDS,DW,LV,mazeCan,mazeDist,MZ};
+
+</script>
+<script>
+{
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLS='ABCDEFGHI';
+let ST={view:'home',me:'p1',names:{p1:'Ert',p2:'Beyza'},duet:{code:'',log:[]},kor:{code:'',log:[]},lv:1,bombCode:'',manCode:'',notes:{}};
+try{const o=JSON.parse(localStorage.getItem('oyun-v1')||'null');if(o){for(const k of ['me','names','duet','kor','lv','notes'])if(o[k])ST[k]=o[k]}}catch(e){}
+const save=()=>{try{localStorage.setItem('oyun-v1',JSON.stringify({me:ST.me,names:ST.names,duet:ST.duet,kor:ST.kor,lv:ST.lv,notes:ST.notes}))}catch(e){}};
+const NM=p=>esc(ST.names[p]||(p==='p1'?'Oyuncu 1':'Oyuncu 2'));
+const other=p=>p==='p1'?'p2':'p1';
+const side=p=>p==='p1'?'A':'B', pOf=s=>s==='A'?'p1':'p2';
+
+/* ===== Oda (canlı senkron) ===== */
+let room=null,conn=false,peers=[],myPeer='';
+const partner=()=>peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.v===1);
+function linked(g){const c=ST[g].code;return conn&&!!c&&partner().some(p=>p.presence[g]&&p.presence[g].c===c)}
+function publish(){if(!room)return;const pr={v:1,me:ST.me,duet:{c:ST.duet.code,l:ST.duet.log},kor:{c:ST.kor.code,l:ST.kor.log}};
+ if(BR&&BR.B)pr.bomb={c:BR.B.code,lv:BR.B.level,st:BR.over||(BR.t0?'run':'wait'),t:Math.max(0,Math.ceil(BR.left)),s:BR.strikes,m:Object.values(BR.done).filter(Boolean).length,n:BR.B.mods.length};
+ room.presence(pr).catch(()=>{})}
+function onRemote(){let changed=false;
+ for(const p of partner()){for(const g of ['duet','kor']){const x=p.presence[g];if(!x||typeof x.c!=='string'||x.c!==ST[g].code||!ST[g].code)continue;
+  const l=cleanLog(g,x.l);if(!l)continue;const m=mergeLog(ST[g].log,l,myPeer,p.peer);if(m){ST[g].log=m.slice();changed=true}}}
+ if(changed)save();
+ const sy=document.getElementById('sync');
+ if(sy){const pn=partner().length;sy.className='pill'+(conn&&pn?' on':'');sy.lastElementChild.textContent=!room?'Tek cihaz modu':pn&&conn?`${NM(other(ST.me))} burada`:pjMode?(pjReady?`${NM(other(ST.me))} bekleniyor`:'Bağlanıyor…'):!conn?'Bağlanıyor…':'Partner bekleniyor'}
+ if(ST.view==='bomb')return;
+ if(ST.view==='manual'){const b=document.getElementById('bstat');if(b)b.innerHTML=bombStat();return}
+ const ae=document.activeElement;if(!changed&&ae&&ae.tagName==='INPUT')return;
+ if(changed||['home','duet','kor','bombset'].includes(ST.view))render()}
+
+/* ===== PeerJS: claude.ai dışında hesapsız eşleşme ===== */
+let PJ=null,PC=null,pjMode=false,pjReady=false,pjTimer=null;
+const slug=s=>String(s).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[^a-z0-9]/g,'').slice(0,20)||'x';
+const roomBase=()=>'oyungecemiz-v1-'+slug(ST.names.p1)+'-'+slug(ST.names.p2);
+const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]},...(window.PJCFG||{})};
+function pjStart(){if(typeof Peer==='undefined')return;pjMode=true;
+ room={presence:pr=>{if(PC&&PC.open){try{PC.send({t:'p',pr})}catch(e){}}return Promise.resolve()}};
+ clearTimeout(pjTimer);try{PJ&&PJ.destroy()}catch(e){}PC=null;conn=false;pjReady=false;peers=[];tryRole('a')}
+function pjRetry(){clearTimeout(pjTimer);pjTimer=setTimeout(()=>{try{PJ&&PJ.destroy()}catch(e){}pjReady=false;tryRole('a')},1500+Math.random()*2500)}
+function tryRole(role){const base=roomBase(),p=new Peer(base+'-'+role,ICE);PJ=p;
+ p.on('open',()=>{myPeer=p.id;pjReady=true;onRemote();if(role==='b')wire(p.connect(base+'-a',{reliable:true}))});
+ p.on('connection',c=>wire(c));
+ p.on('error',e=>{if(PJ!==p)return;if(e&&e.type==='unavailable-id'&&role==='a'){try{p.destroy()}catch(_){}tryRole('b')}else pjRetry()});
+ p.on('disconnected',()=>{if(PJ===p)try{p.reconnect()}catch(_){pjRetry()}})}
+function wire(c){c.on('open',()=>{PC=c;conn=true;publish();onRemote()});
+ c.on('data',d=>{if(d&&d.t==='p'&&d.pr&&typeof d.pr==='object'){peers=[{sameTab:false,isMe:false,kind:'viewer',presence:d.pr,peer:c.peer}];onRemote()}});
+ c.on('close',()=>{if(PC!==c)return;PC=null;conn=false;peers=[];onRemote();if(PJ&&/-b$/.test(PJ.id||''))pjRetry()});
+ c.on('error',()=>{})}
+setInterval(()=>{if(PC&&PC.open)publish()},4000);
+setTimeout(async()=>{try{if(!window.claude||!window.claude.use){pjStart();onRemote();return}const r=await window.claude.use('room');if(!r){onRemote();return}room=r;
+ r.onPeers(ch=>{peers=ch.peers;const mine=ch.peers.find(p=>p.isMe&&p.sameTab);if(mine)myPeer=mine.peer;onRemote()},()=>{room=null;conn=false;onRemote()});
+ r.onConnection(c=>{conn=c;if(c)publish();onRemote()},()=>{});publish()}catch(e){room=null;onRemote()}},0);
+setTimeout(()=>{if(!room)onRemote()},4000);
+
+/* ===== Görünümler ===== */
+const V={};
+function render(){app.innerHTML=V[ST.view]();if(ST.view==='bomb')bindBomb()}
+function go(v){ST.view=v;render();window.scrollTo(0,0)}
+function invites(){let h='';for(const p of partner()){const pr=p.presence;
+ for(const [g,ad] of [['duet','Gizli Ajan İkili'],['kor','Koridor']]){const x=pr[g];if(x&&x.c&&x.c!==ST[g].code&&/^\d{4}$/.test(x.c))h+=`<div class="note">${NM(other(ST.me))} şu an <b>${ad}</b> oyununda (kod ${esc(x.c)}). <button class="btn teal" style="margin-left:6px" data-a="join" data-g="${g}" data-v="${esc(x.c)}">Katıl</button></div>`}
+ const b=pr.bomb;if(b&&b.c&&(b.st==='run'||b.st==='wait')&&ST.manCode!==b.c&&/^\d{4}$/.test(b.c))h+=`<div class="note">${NM(other(ST.me))} bombayı kurdu (kod ${esc(b.c)}). <button class="btn teal" style="margin-left:6px" data-a="openman" data-v="${esc(b.c)}">Kılavuzu aç</button></div>`;
+ if(pr.me===ST.me)h+=`<div class="note bad">İkiniz de kendinizi “${NM(ST.me)}” olarak seçmişsiniz. Biriniz aşağıdan değiştirsin.</div>`}
+ return h}
+const ART={
+ bomb:`<div class="art" style="background:#363a41"><svg width="96" height="80" viewBox="0 0 96 80"><rect x="6" y="10" width="84" height="62" rx="10" fill="#4a4f57"/><rect x="14" y="18" width="40" height="18" rx="4" fill="#1d1f23"/><text x="34" y="32" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="15" fill="#ff4d3d">3:00</text><path d="M14 46 C30 40 40 56 58 48" stroke="#e0362c" stroke-width="4" fill="none"/><path d="M14 54 C30 50 40 64 58 58" stroke="#2f6fe0" stroke-width="4" fill="none"/><path d="M14 62 C30 60 44 70 58 66" stroke="#f2c230" stroke-width="4" fill="none"/><circle cx="74" cy="48" r="12" fill="#e5483b"/><circle cx="80" cy="20" r="5" fill="#3ddc84"/></svg></div>`,
+ duet:`<div class="art" style="background:#139c90"><svg width="90" height="90" viewBox="0 0 90 90">${[...Array(25)].map((_,i)=>{const x=5+(i%5)*17,y=5+Math.floor(i/5)*17,c=[3,7,11,17,21].includes(i)?'#fff':[12].includes(i)?'#1d1820':'#ffffff55';return`<rect x="${x}" y="${y}" width="14" height="14" rx="3" fill="${c}"/>`}).join('')}</svg></div>`,
+ kor:`<div class="art" style="background:#f4c430"><svg width="92" height="92" viewBox="0 0 92 92">${[...Array(36)].map((_,i)=>`<rect x="${4+(i%6)*14.5}" y="${4+Math.floor(i/6)*14.5}" width="11" height="11" rx="2" fill="#fff8"/>`).join('')}<rect x="17" y="30" width="25" height="3.5" rx="1.5" fill="#7a4a1c"/><rect x="59" y="47" width="3.5" height="25" rx="1.5" fill="#7a4a1c"/><circle cx="38" cy="81" r="5" fill="#e5483b"/><circle cx="52" cy="10" r="5" fill="#1d1820"/></svg></div>`};
+V.home=()=>`<section class="hero"><h1>Bu gece ne oynuyoruz?</h1>
+ <div class="card"><div class="row" style="justify-content:space-between"><b>Ben kimim?</b><div class="seg"><button class="${ST.me==='p1'?'on':''}" data-a="me" data-v="p1">${NM('p1')}</button><button class="${ST.me==='p2'?'on':''}" data-a="me" data-v="p2">${NM('p2')}</button></div></div>
+ <details style="margin-top:6px"><summary class="mut">İsimleri değiştir</summary><div class="row" style="margin-top:6px"><input id="n1" value="${NM('p1')}" maxlength="14" style="flex:1"><input id="n2" value="${NM('p2')}" maxlength="14" style="flex:1"><button class="btn alt" data-a="names">Kaydet</button></div></details>
+ <p class="mut" style="margin:8px 0 0">${linkText()}</p></div>${invites()}</section>
+ <div class="games">
+ <button class="game" data-a="go" data-v="bombset">${ART.bomb}<div><h2>Bomba İmha</h2><p>Biri bombayı görüyor, öbürü kuralları. Süre işliyor, 3 hatada patlıyor.</p><span class="tag">Birlikte · gerilimli</span></div></button>
+ <button class="game" data-a="go" data-v="duet">${ART.duet}<div><h2>Gizli Ajan İkili</h2><p>Tek kelimelik ipuçlarıyla 15 gizli ajanı birlikte bulun, suikastçıya dokunmayın.</p><span class="tag">Birlikte · kafa yorduran</span></div></button>
+ <button class="game" data-a="go" data-v="kor">${ART.kor}<div><h2>Koridor</h2><p>Piyonunu karşıya geçir, rakibinin yoluna duvar ör.</p><span class="tag">Karşı karşıya · strateji</span></div></button>
+ </div>${pjMode?`<details class="card"><summary>Uygulama gibi kullan</summary><p class="mut">iPhone: Safari’de Paylaş düğmesi → <b>Ana Ekrana Ekle</b>.<br>Android: Chrome’da sağ üstteki ⋮ → <b>Ana ekrana ekle</b>.<br>Böylece telefonda simgesiyle açılır.</p></details>`:''}<div style="height:20px"></div>`;
+function linkText(){if(pjMode&&!(conn&&partner().length))return`${NM(other(ST.me))} bu sayfayı açınca telefonlarınız kendiliğinden eşleşir. İki telefonda da isimler aynı yazılmış olmalı (${NM('p1')} ve ${NM('p2')}).`;if(!room)return'Bu cihaz şu an partnerine bağlanamıyor. Sorun değil: aynı oyun kodunu girin, hamleleri söyleyerek ilerleyin.';
+ return partner().length?`${NM(other(ST.me))} bu sayfada. Aynı kodu açtığınızda hamleler kendiliğinden geçer.`:`${NM(other(ST.me))} sayfayı açınca hamleler otomatik geçecek. Açamazsa da oyun kodla çalışır.`}
+
+/* ===== BOMBA: kurulum ===== */
+V.bombset=()=>`<section class="hero"><h1>Bomba İmha</h1><p class="mut">Görüntülü konuşmayı açın. Biriniz bombayı tutar, öbürünüz kılavuzu. İmhacı kılavuzu göremez, uzman da bombayı göremez. Tek yol konuşmak.</p></section>${invites()}
+ <div class="roles">
+ <div class="role" style="grid-template-columns:1fr"><div><b>Bombayı ben tutuyorum</b><span>Kabloları kesen, düğmeye basan sensin.</span></div>
+  <div class="chips">${[1,2,3].map(l=>`<button class="chip ${ST.lv===l?'on':''}" data-a="lv" data-v="${l}">${LV[l].ad} · ${LV[l].mods.length} modül</button>`).join('')}</div>
+  <button class="btn" data-a="mkbomb">Bombayı kur</button></div>
+ <div class="role" style="grid-template-columns:1fr"><div><b>Kılavuz bende</b><span>İmhacının söylediği 4 haneli kodu gir.</span></div>
+  <div class="row"><input id="mcode" inputmode="numeric" maxlength="4" placeholder="4821" value="${esc(ST.manCode)}" style="width:120px;font:700 22px 'Share Tech Mono',monospace;letter-spacing:4px"><button class="btn teal" data-a="openman">Kılavuzu aç</button></div></div>
+ </div>
+ <details class="card"><summary>Nasıl oynanır?</summary><ol class="mut"><li>İmhacı bombayı kurar, ekrandaki kodu uzmana söyler. Uzman kodu girer, kılavuzu açar.</li><li>İmhacı “Başlat”a basınca süre işlemeye başlar.</li><li>Her modülün yanında bir ışık var, çözülünce yeşil yanar. Hepsi yanarsa bomba imha olur.</li><li>Yanlış hamle = hata. 3 hata ya da süre biterse: BOOM.</li><li>Kurallar her kodda değişir. Uzman seri numarası, pil, gösterge gibi şeyleri sormak zorunda kalacak.</li></ol></details>`;
+
+/* ===== BOMBA: çalışma ===== */
+let BR=null,TICK=null;
+function newBomb(code){const B=bomb(code,ST.lv);BR={B,M:manual(code),t0:0,left:B.time,strikes:0,done:{},cut:new Set(),kp:[],pw:B.password.start.slice(),mz:B.maze.start,over:null,why:''};B.mods.forEach(m=>BR.done[m]=false)}
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+V.bomb=()=>{const B=BR.B,f=B.facts;
+ if(!BR.t0&&!BR.over)return`<section class="hero"><h1>Bomba hazır</h1><p class="mut">Bu kodu uzmana söyle. Uzman kılavuzu açınca başlat.</p></section>
+  <div class="card" style="text-align:center"><div class="mut">Bomba kodu</div><div class="code">${B.code}</div><div class="mut" style="margin-top:6px">${LV[B.level].ad} · ${fmt(B.time)} · ${B.mods.length} modül</div></div>
+  <div class="row"><button class="btn" style="flex:1" data-a="start">Başlat</button><button class="btn alt" data-a="go" data-v="bombset">Geri</button></div>`;
+ if(BR.over)return overView();
+ return`<div class="case" id="case"><div class="bhead"><div><div class="timer" id="tm">${fmt(BR.left)}</div></div><div class="strikes">${[0,1,2].map(i=>`<b class="${i<BR.strikes?'x':''}">${i<BR.strikes?'✕':''}</b>`).join('')}</div></div>
+ <div class="facts"><div class="plate"><small>SERİ NO</small>${f.serial}</div>
+  <div class="bat">${f.bat?[...Array(f.bat)].map(()=>'<i></i>').join(''):'<span>pil yok</span>'}</div>
+  ${f.ind.map(i=>`<div class="ind"><i class="${i.on?'on':''}"></i>${i.l}</div>`).join('')}</div>
+ ${B.mods.map(m=>MODS[m]()).join('')}</div>
+ <p class="mut">Kablolar yukarıdan aşağı sayılır. Düğmede “bas ve bırak” için dokunup kaldır; “basılı tut” için parmağını tut.</p>`};
+const mod=(k,t,inner)=>`<div class="mod ${BR.done[k]?'done':''}" id="m-${k}"><span class="led"></span><h3>${t}</h3>${inner}</div>`;
+const MODS={
+ wires(){const w=BR.B.wires.w,H=w.length*36+10;return mod('wires','Kablolar',`<div class="wires"><svg viewBox="0 0 300 ${H}">${w.map((c,i)=>{const y=24+i*36,col=WC[c][1],cut=BR.cut.has(i);
+  const p=`M22 ${y} C110 ${y-14} 190 ${y+14} 278 ${y}`;
+  return`<rect x="6" y="${y-9}" width="16" height="18" rx="3" fill="#8b9099"/><rect x="278" y="${y-9}" width="16" height="18" rx="3" fill="#8b9099"/>
+  <path d="${p}" stroke="#0008" stroke-width="11" fill="none" ${cut?'stroke-dasharray="118 26 400"':''}/><path d="${p}" stroke="${col}" stroke-width="8" fill="none" stroke-linecap="round" ${cut?'stroke-dasharray="118 26 400"':''}/>
+  ${cut?'':`<path d="${p}" stroke="transparent" stroke-width="30" fill="none" data-a="cut" data-v="${i}" style="cursor:pointer"/>`}`}).join('')}</svg></div>`)},
+ button(){const b=BR.B.button;const bg={kirmizi:'#d8352b',mavi:'#2f6fe0',sari:'#f2c230',beyaz:'#f2f2ec'}[b.c];const fg=b.c==='sari'||b.c==='beyaz'?'#1c1c1e':'#fff';
+  return mod('button','Büyük düğme',`<div class="bbwrap"><button id="bigbtn" style="background:${bg};color:${fg}" ${BR.done.button?'disabled':''}>${b.l}</button><div id="strip"></div></div>`)},
+ keypad(){const k=BR.B.keypad;return mod('keypad','Sembol tuşları',`<div class="keys">${k.show.map(s=>`<button class="key ${BR.kp.includes(s)?'ok':''}" data-a="key" data-v="${s}"><i></i>${s}</button>`).join('')}</div>`)},
+ password(){const d=BR.B.password.dials;return mod('password','Şifre çarkı',`<div class="dials">${d.map((L,i)=>`<div class="dial"><button data-a="dial" data-v="${i},-1" aria-label="yukarı">▲</button><b>${L[BR.pw[i]]}</b><button data-a="dial" data-v="${i},1" aria-label="aşağı">▼</button></div>`).join('')}</div><button class="btn" style="width:100%" data-a="pwgo" ${BR.done.password?'disabled':''}>GÖNDER</button>`)},
+ maze(){const z=BR.B.maze,S=40,cell=c=>[20+(c%MZ)*S+20,20+Math.floor(c/MZ)*S+20];let g='';
+  for(let c=0;c<MZ*MZ;c++){const [x,y]=cell(c);g+=`<circle cx="${x}" cy="${y}" r="3" fill="#ffffff30"/>`}
+  for(const m of z.mk){const [x,y]=cell(m);g+=`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#3ddc84" stroke-width="4"/>`}
+  const [gx,gy]=cell(z.goal);g+=`<path d="M${gx} ${gy-11} L${gx+11} ${gy+9} L${gx-11} ${gy+9}Z" fill="#ff4d3d"/>`;
+  const [px,py]=cell(BR.mz);g+=`<rect x="${px-9}" y="${py-9}" width="18" height="18" rx="3" fill="#fff"/>`;
+  return mod('maze','Karanlık labirent',`<div class="mz"><svg viewBox="0 0 280 280">${g}</svg><div class="pad"><span></span><button data-a="mv" data-v="U">▲</button><span></span><button data-a="mv" data-v="L">◀</button><span></span><button data-a="mv" data-v="R">▶</button><span></span><button data-a="mv" data-v="D">▼</button><span></span></div></div>`)}};
+function overView(){const win=BR.over==='win';return`<div class="over ${win?'win':'boom'}"><h2>${win?'İmha edildi!':'BOOM'}</h2><p style="font-size:18px;margin:8px 0 0">${win?`Kalan süre ${fmt(BR.left)} · ${BR.strikes} hata`:esc(BR.why)}</p></div>
+ <div class="row"><button class="btn" style="flex:1" data-a="mkbomb">Yeni bomba</button><button class="btn alt" data-a="go" data-v="bombset">Seviye değiştir</button></div>
+ <p class="mut">Yeni bombanın kodu farklı olacak, uzman yeni kodu girsin. ${win&&ST.lv<3?'Bir üst seviyeyi deneyin.':''}</p>`}
+function strike(why){if(BR.over)return;BR.strikes++;navigator.vibrate&&navigator.vibrate(200);
+ if(BR.strikes>=3){boom('3 hata yaptınız. Son hata: '+why);return}
+ render();const c=document.getElementById('case');if(c){c.classList.add('flash')}publish()}
+function solve(k){BR.done[k]=true;if(Object.values(BR.done).every(Boolean)){BR.over='win';clearInterval(TICK)}render();publish()}
+function boom(why){BR.over='boom';BR.why=why;clearInterval(TICK);navigator.vibrate&&navigator.vibrate([300,100,300]);render();publish()}
+function tick(){if(!BR||BR.over||!BR.t0)return;BR.left=BR.B.time-(Date.now()-BR.t0)/1000;const t=document.getElementById('tm');if(t)t.textContent=fmt(BR.left);if(BR.left<=0){boom('Süre doldu.');return}const sec=Math.ceil(BR.left);if(sec!==BR.ls){BR.ls=sec;publish()}}
+function bindBomb(){const b=document.getElementById('bigbtn');if(!b||BR.done.button)return;let t0=0,tm=null;const strip=document.getElementById('strip');
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(BR.over)return;try{b.setPointerCapture(e.pointerId)}catch(_){}t0=Date.now();b.classList.add('down');
+  tm=setTimeout(()=>{strip.style.background=WC[BR.B.button.strip][1];strip.style.boxShadow='0 0 14px '+WC[BR.B.button.strip][1]},600)});
+ const up=()=>{if(!t0)return;const d=Date.now()-t0;t0=0;clearTimeout(tm);b.classList.remove('down');strip.style.background='';strip.style.boxShadow='';
+  const bt=BR.B.button;if(bt.act==='tap'){if(d<600)solve('button');else strike('Düğme basılı tutulmamalıydı.')}
+  else{if(d<600)strike('Düğme basılı tutulmalıydı.');else if(fmt(BR.left).includes(String(bt.digit)))solve('button');else strike('Düğme yanlış anda bırakıldı.')}};
+ b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('contextmenu',e=>e.preventDefault())}
+
+/* ===== Kılavuz ===== */
+function bombStat(){const p=partner().map(x=>x.presence.bomb).find(b=>b&&b.c===ST.manCode);if(!p)return'<span class="mut">Bomba canlı bağlı değil. Süreyi ve hataları imhacıya sor.</span>';
+ if(p.st==='wait')return'<span>Bomba kuruldu, imhacı başlatmadı.</span>';if(p.st==='win')return'<span style="color:var(--teal)">İmha edildi!</span>';if(p.st==='boom')return'<span style="color:var(--redd)">BOOM</span>';
+ return`<span>⏱ ${fmt(p.t)}</span><span>Hata ${p.s}/3</span><span>Modül ${p.m}/${p.n}</span>`}
+function mazeSvg(mz){const S=40,o=20;let g=`<rect x="${o}" y="${o}" width="240" height="240" fill="none" stroke="currentColor" stroke-width="4"/>`;
+ for(let c=0;c<MZ*MZ;c++){const x=c%MZ,y=Math.floor(c/MZ),X=o+x*S,Y=o+y*S;g+=`<circle cx="${X+20}" cy="${Y+20}" r="2.5" fill="currentColor" opacity=".4"/>`;
+  if(x<MZ-1&&!mz.r[c])g+=`<line x1="${X+S}" y1="${Y}" x2="${X+S}" y2="${Y+S}" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`;
+  if(y<MZ-1&&!mz.d[c])g+=`<line x1="${X}" y1="${Y+S}" x2="${X+S}" y2="${Y+S}" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`}
+ for(const m of mz.mk)g+=`<circle cx="${o+(m%MZ)*S+20}" cy="${o+Math.floor(m/MZ)*S+20}" r="12" fill="none" stroke="#1fae5b" stroke-width="4"/>`;
+ return`<svg viewBox="0 0 280 280">${g}</svg>`}
+V.manual=()=>{const M=manual(ST.manCode),act=a=>a==='tap'?'<b>Bas ve hemen bırak</b>':'<b>Basılı tut</b>',n=ST.notes;
+ return`<section class="hero" style="padding-bottom:0"><div class="row" style="justify-content:space-between"><h1>Kılavuz</h1><div class="code" style="font-size:28px">${esc(ST.manCode)}</div></div>
+ <div class="stat" id="bstat" style="margin-top:8px">${bombStat()}</div></section>
+ <nav class="tabs">${[['k-sor','Önce sor'],['k-kab','Kablolar'],['k-dug','Düğme'],['k-sem','Semboller'],['k-sif','Şifre'],['k-lab','Labirent']].map(([i,t])=>`<button data-a="goto" data-v="${i}">${t}</button>`).join('')}</nav>
+ <div class="man" id="k-sor"><h2>Önce sor</h2><p>Birçok kural bombanın kasasındaki bilgilere bağlı. İmhacıya şunları sor ve not al:</p>
+  <div class="notes"><input placeholder="Seri no" data-n="serial" value="${esc(n.serial||'')}"><input placeholder="Pil sayısı" data-n="bat" value="${esc(n.bat||'')}"><input placeholder="Yanan göstergeler" data-n="on" value="${esc(n.on||'')}"><input placeholder="Sönük göstergeler" data-n="off" value="${esc(n.off||'')}"></div>
+  <p class="mut">Sesli harfler: A, E, U. Göstergeler 3 harfli etiketlerdir, yanında küçük bir ışık yanar ya da sönüktür.</p></div>
+ <div class="man" id="k-kab"><h2>Kablolar</h2><p>Kablolar yukarıdan aşağı sayılır. Kablo sayısına uyan kutuya bak. Kuralları sırayla oku, <b>ilk uyan</b> kuralı uygula.</p>
+  ${[3,4,5,6].map(k=>`<div class="wb"><h3>${k} kablo varsa</h3><ol>${M.wires[k].rules.map(r=>`<li>Eğer ${condText(r.cond)} → <b>${actText(r.act)}</b></li>`).join('')}</ol><p>Hiçbiri uymuyorsa → <b>${actText(M.wires[k].def)}</b></p></div>`).join('')}</div>
+ <div class="man" id="k-dug"><h2>Büyük düğme</h2><h3>1. Hangi hareket?</h3><ol>${M.button.rules.map(r=>`<li>Eğer ${condText(r.cond)} → ${act(r.act)}</li>`).join('')}</ol><p>Hiçbiri uymuyorsa → ${act(M.button.def)}</p>
+  <h3>2. Basılı tutuyorsan</h3><p>Düğmenin yanındaki şerit bir renkte yanar. Şeridin rengine göre, sayacın <b>herhangi bir yerinde</b> şu rakam görünürken bırak:</p>
+  <ul>${STRIP.map(s=>`<li>${WC[s][0]} şerit → <b>${M.strip[s]}</b></li>`).join('')}</ul></div>
+ <div class="man" id="k-sem"><h2>Semboller</h2><p>İmhacının ekranında 4 sembol var. Bu 4 sembolün <b>hepsinin</b> bulunduğu tek sütunu bul. Tuşlara, sembollerin o sütunda <b>yukarıdan aşağı</b> göründüğü sırayla basılır.</p>
+  <div class="cols">${M.cols.map((c,i)=>`<div><small>${i+1}</small>${c.join('<br>')}</div>`).join('')}</div><p class="mut">İpucu: semboller birbirine benziyor. “Ters C’ye benzeyen, ortasında nokta olan” gibi tarif edin.</p></div>
+ <div class="man" id="k-sif"><h2>Şifre çarkı</h2><p>5 çark var, her birinde 6 harf dönüyor. Bu listedeki kelimelerden <b>yalnızca biri</b> oluşturulabilir. Onu bul, imhacı çarkları ayarlayıp GÖNDER’e bassın.</p>
+  <div class="wl">${M.words.map(w=>`<span>${w}</span>`).join('')}</div><p class="mut">İpucu: önce 1. çarktaki 6 harfi sor, listeyi daralt, sonra 2. çarka geç.</p></div>
+ <div class="man" id="k-lab"><h2>Karanlık labirent</h2><p>Sadece Efsane seviyesinde çıkar. İmhacı duvarları göremez. Yeşil halkalardan birinin yeri hangi labirentte varsa o labirent doğrudur. Beyaz kareyi kırmızı üçgene götür. Duvara çarpmak hata sayılır.</p>
+  <p class="mut">Konum: soldan sağa 1–6. sütun, yukarıdan aşağı 1–6. satır.</p><div class="mazes">${M.mazes.map(mazeSvg).join('')}</div></div>
+ <div style="height:40px"></div>`};
+
+/* ===== GİZLİ AJAN İKİLİ ===== */
+let SEL=-1;
+V.duet=()=>{const D=ST.duet;if(!D.code)return newGameView('duet','Gizli Ajan İkili','Biriniz yeni oyun açsın, diğeri aynı kodu girsin. İkinizin ekranında aynı 25 kelime çıkar ama gizli bilgiler farklıdır.');
+ const s=duetState(D.code,D.log),me=side(ST.me),giver=pOf(s.giver),guesser=other(giver),iGuess=guesser===ST.me,lk=linked('duet');
+ const canTap=!s.over&&(iGuess||!lk);let msg='';
+ if(s.over==='win')msg=`<div class="note ok"><b>Kazandınız!</b> 15 ajanın hepsini ${9-s.turns} turda buldunuz.</div>`;
+ else if(s.over==='lose')msg=`<div class="note bad"><b>Suikastçı!</b> “${esc(s.d.words[s.boom])}” ${NM(giver)}’ın suikastçısıydı.</div>`;
+ else if(s.over==='time')msg=`<div class="note bad"><b>Süre doldu.</b> 9 tur bitti, ${15-s.found.size} ajan kaldı.</div>`;
+ else msg=iGuess?`<div class="note"><b>${NM(giver)} ipucu veriyor.</b> Tek kelime ve bir sayı söyleyecek (“Gece, 2” gibi). Sen tahmin et: kelimeye dokun, onayla. Doğru buldukça devam edebilirsin.</div>`
+  :`<div class="note"><b>Sıra sende: ipucu ver.</b> Yeşil çerçeveli kelimeler senin ajanların. Bunları anlatan tek kelime ve sayı söyle. Siyahlara (suikastçı) uzak dur.${lk?'':` <br><span style="font-size:14px">Bağlantı yoksa ${NM(guesser)}’ın seçtiği kelimeyi sen de işaretle.</span>`}</div>`;
+ const last=s.last&&!s.over?`<p class="mut" style="margin:4px 0">${s.last.t==='ok'||s.last.t==='okend'?`“${esc(s.d.words[s.last.i])}” ajandı ✓${s.last.t==='okend'?` · ${NM(pOf(s.last.by==='A'?'A':'B'))}’ın ajanları bitti`:''}`:s.last.t==='n'?`“${esc(s.d.words[s.last.i])}” sıradan biriydi, sıra değişti.`:'Sıra pas geçildi.'}</p>`:'';
+ const tiles=s.d.words.map((w,i)=>{const k=s.d[me][i];let c='tile';if(s.found.has(i))c+=' f';else if(k==='G')c+=' mG';else if(k==='X')c+=' mX';if(s.boom===i)c+=' boom';if(SEL===i)c+=' sel';
+  return`<button class="${c}" ${canTap&&!s.found.has(i)?`data-a="pick" data-v="${i}"`:''}>${esc(w)}${s.neu.A.has(i)?'<i class="nm na"></i>':''}${s.neu.B.has(i)?'<i class="nm nb"></i>':''}</button>`}).join('');
+ const blocked=SEL>=0&&s.neu[s.giver].has(SEL);
+ return`<section class="hero" style="padding-bottom:4px"><div class="row" style="justify-content:space-between"><h1 style="font-size:28px">Gizli Ajan İkili</h1><div style="text-align:right"><div class="mut" style="font-size:12px">kod</div><div class="code" style="font-size:24px">${esc(D.code)}</div></div></div>
+ <div class="row" style="justify-content:space-between;margin-top:8px"><div class="tokens" title="Kalan tur">${[...Array(9)].map((_,i)=>`<i class="${i<s.turns?'':'u'}"></i>`).join('')}</div><b>${s.found.size}/15 ajan</b></div></section>
+ ${invites()}${msg}${last}<div class="grid5">${tiles}</div>
+ <div class="legend"><span><i style="box-shadow:inset 0 0 0 3px #1fae5b"></i>senin ajanın</span><span><i style="background:#1d1820"></i>senin suikastçın</span><span><i style="background:var(--teal)"></i>bulundu</span><span><i style="background:#8a7f8f"></i>${NM('p1')} için sıradan</span><span><i style="background:#b98a2e"></i>${NM('p2')} için sıradan</span></div>
+ ${!s.over?`<div class="bar">${SEL>=0?`<button class="btn" data-a="guess" ${blocked?'disabled':''}>Tahmin: ${esc(s.d.words[SEL])}</button><button class="btn alt" data-a="unsel">Vazgeç</button>`:`<button class="btn alt" data-a="pass" ${s.gc<1||!canTap?'disabled':''}>Sırayı bitir</button><span class="mut">${s.gc?`Bu turda ${s.gc} tahmin`:''}</span>`}</div>`:''}
+ <div class="row" style="margin:14px 0"><button class="btn alt" data-a="newg" data-v="duet">Yeni oyun</button><button class="btn alt" data-a="leave" data-v="duet">Başka kod gir</button></div>
+ <details class="card"><summary>Nasıl oynanır?</summary><ol class="mut"><li>Ekrandaki 25 kelimenin bazıları gizli ajan. Senin ekranında yeşil çerçeveli olanlar, <b>senin bildiğin</b> ajanlar. ${NM(other(ST.me))}’ın ekranında başka ajanlar var.</li><li>Sırayla ipucu verirsiniz: tek kelime + sayı. Örnek: “Deniz, 2” = denizle ilgili 2 kelime bul.</li><li>Tahmin eden kelimeye dokunur. İpucu verenin ajanıysa yeşil olur, devam edebilir. Sıradan biriyse tur biter. Suikastçıysa ikiniz de kaybedersiniz.</li><li>9 tur hakkınız var. 15 ajanın hepsini bulursanız kazanırsınız.</li><li>Kelimenin altındaki küçük kare, o kelimenin kimin için sıradan olduğunu gösterir. Diğer kişi için hâlâ ajan olabilir!</li></ol></details>`};
+
+function newGameView(g,title,desc){return`<section class="hero"><h1>${title}</h1><p class="mut">${desc}</p></section>${invites()}
+ <div class="card"><button class="btn" style="width:100%" data-a="newg" data-v="${g}">Yeni oyun aç</button>
+ <p class="mut" style="text-align:center;margin:12px 0">ya da</p><div class="row"><input id="jcode" inputmode="numeric" maxlength="4" placeholder="Kod" value="${esc(ST.jcode||'')}" style="width:120px;font:700 22px 'Share Tech Mono',monospace;letter-spacing:4px"><button class="btn teal" data-a="joincode" data-v="${g}">Koda katıl</button></div></div>`}
+
+/* ===== KORİDOR ===== */
+let KM={mode:'m',pend:null};
+const sq=(r,c)=>COLS[c]+(9-r);
+function wallName(t,r,c){return t==='h'?`yatay duvar ${sq(r,c)}–${sq(r,c+1)} altına`:`dikey duvar ${sq(r,c)}–${sq(r+1,c)} sağına`}
+V.kor=()=>{const K=ST.kor;if(!K.code)return newGameView('kor','Koridor','Piyonunu karşı kenara ilk ulaştıran kazanır. Her turda ya piyonunu bir kare oynatırsın ya da rakibin yoluna duvar örersin.');
+ const s=korState(K.log),turnP=s.turn===0?'p1':'p2',lk=linked('kor'),mine=turnP===ST.me,can=s.over<0&&(mine||!lk);
+ const lastA=K.log.length?K.log[K.log.length-1]:null;let lastT='';
+ if(lastA&&s.n){const [t,r,c]=lastA.split(' ');const who=s.turn===0?'p2':'p1';lastT=`Son hamle (${NM(who)}): ${t==='m'?'piyon '+sq(+r,+c):wallName(t,+r,+c)}`}
+ const head=s.over>=0?`<div class="note ok"><b>${NM(s.over===0?'p1':'p2')} kazandı!</b></div>`:`<div class="note"><b>Sıra: ${NM(turnP)}</b>${mine?' (sen)':''}. ${!mine&&!lk?`Bağlantı yoksa ${NM(turnP)}’ın söylediği hamleyi sen gir.`:!mine?'Rakibin düşünüyor…':KM.mode==='m'?'Parlayan karelerden birine dokun.':'Duvarın sol üst köşesi olacak kareye dokun.'}</div>`;
+ return`<section class="hero" style="padding-bottom:4px"><div class="row" style="justify-content:space-between"><h1 style="font-size:28px">Koridor</h1><div style="text-align:right"><div class="mut" style="font-size:12px">kod</div><div class="code" style="font-size:24px">${esc(K.code)}</div></div></div></section>
+ ${invites()}<div class="kinfo">${['p1','p2'].map((p,i)=>`<div class="kp ${s.turn===i&&s.over<0?'now':''}"><b style="color:${i?'#1d1820':'var(--red)'}">● </b><b>${NM(p)}</b><div class="mut">${i?'yukarıdan aşağıya':'aşağıdan yukarıya'}</div><div class="wallbar">${[...Array(10)].map((_,j)=>`<i class="${j<s.wl[i]?'':'u'}"></i>`).join('')}</div></div>`).join('')}</div>
+ ${head}<svg class="kboard" id="kb" viewBox="0 0 398 398">${korSvg(s,can)}</svg><p class="mut" style="text-align:center;margin:0">${lastT}</p>
+ ${s.over<0?`<div class="bar"><div class="seg"><button class="${KM.mode==='m'?'on':''}" data-a="kmode" data-v="m">Piyon</button><button class="${KM.mode==='h'?'on':''}" data-a="kmode" data-v="h">Duvar ━</button><button class="${KM.mode==='v'?'on':''}" data-a="kmode" data-v="v">Duvar ┃</button></div>
+ ${KM.pend?`<button class="btn" data-a="kok" ${can?'':'disabled'}>Onayla</button><button class="btn alt" data-a="kno">Vazgeç</button>`:''}</div>`:''}
+ <div class="row" style="margin:14px 0"><button class="btn alt" data-a="newg" data-v="kor">Yeni oyun</button><button class="btn alt" data-a="leave" data-v="kor">Başka kod gir</button></div>
+ <details class="card"><summary>Nasıl oynanır?</summary><ol class="mut"><li>${NM('p1')} aşağıdan başlar, en üst sıraya ulaşmaya çalışır. ${NM('p2')} yukarıdan başlar, en alta iner.</li><li>Sıran gelince ya piyonunu bir kare (ileri, geri, sağa, sola) oynatırsın ya da bir duvar koyarsın. Herkesin 10 duvarı var.</li><li>Duvar 2 kare uzunluğundadır. Rakibin yolunu uzatabilirsin ama tamamen kapatamazsın, oyun buna izin vermez.</li><li>Piyonlar yüz yüze gelirse rakibin üstünden atlayabilirsin. Arkasında duvar varsa çapraz geçersin.</li><li>Duvar koymak için modu seç, duvarın sol üst köşesindeki kareye dokun, gölgesini gör, onayla.</li></ol></details>`};
+function korSvg(s,can){const C=36,G=6,O=20,X=c=>O+c*(C+G),Y=r=>O+r*(C+G);let g='';
+ for(let i=0;i<9;i++){g+=`<text x="${X(i)+C/2}" y="13" text-anchor="middle" font-size="11" fill="currentColor" opacity=".55">${COLS[i]}</text><text x="8" y="${Y(i)+C/2+4}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".55">${9-i}</text>`}
+ const turn=s.turn,moves=can&&KM.mode==='m'?korMoves(s,turn):[];
+ for(let r=0;r<9;r++)for(let c=0;c<9;c++){const mv=moves.some(m=>m[0]===r&&m[1]===c),goal=(r===0||r===8);
+  g+=`<rect x="${X(c)}" y="${Y(r)}" width="${C}" height="${C}" rx="6" fill="${mv?'#f4c430':goal?(r===0?'#e5483b22':'#1d182022'):'#00000012'}" ${can&&(KM.mode!=='m'||mv)?`data-a="kc" data-v="${r},${c}"`:''}/>`}
+ const wall=(t,r,c,col,op)=>t==='h'?`<rect x="${X(c)}" y="${Y(r)+C+0.5}" width="${2*C+G}" height="${G-1}" rx="2" fill="${col}" opacity="${op}" pointer-events="none"/>`:`<rect x="${X(c)+C+0.5}" y="${Y(r)}" width="${G-1}" height="${2*C+G}" rx="2" fill="${col}" opacity="${op}" pointer-events="none"/>`;
+ for(const w of s.walls){const [t,r,c]=w.split(' ');g+=wall(t,+r,+c,'#a0703a',1)}
+ const P=KM.pend;if(P&&P[0]!=='m'){const ok=wallOk(s,P[0],P[1],P[2])&&s.wl[turn]>0;g+=wall(P[0],P[1],P[2],ok?'#139c90':'#e5483b',.85)}
+ s.p.forEach(([r,c],i)=>{g+=`<circle cx="${X(c)+C/2}" cy="${Y(r)+C/2}" r="13" fill="${i?'#1d1820':'#e5483b'}" stroke="#fff" stroke-width="3" pointer-events="none"/>`});
+ if(P&&P[0]==='m')g+=`<circle cx="${X(P[2])+C/2}" cy="${Y(P[1])+C/2}" r="13" fill="${turn?'#1d1820':'#e5483b'}" opacity=".45" pointer-events="none"/>`;
+ return g}
+
+/* ===== Eylemler ===== */
+const A={
+ home:()=>go('home'),go:v=>go(v),
+ me:v=>{ST.me=v;save();publish();render()},
+ names:()=>{const a=document.getElementById('n1').value.trim(),b=document.getElementById('n2').value.trim();if(a)ST.names.p1=a;if(b)ST.names.p2=b;save();if(pjMode)pjStart();render()},
+ lv:v=>{ST.lv=+v;save();render()},
+ mkbomb:()=>{clearInterval(TICK);newBomb(newCode());go('bomb');publish()},
+ start:()=>{BR.t0=Date.now();clearInterval(TICK);TICK=setInterval(tick,250);render();publish()},
+ openman:v=>{const c=v||(document.getElementById('mcode')||{}).value||'';if(!/^\d{4}$/.test(c.trim())){alertNote('4 haneli kodu gir.');return}ST.manCode=c.trim();go('manual')},
+ goto:v=>{const e=document.getElementById(v);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},
+ cut:v=>{if(BR.over||BR.done.wires)return;const i=+v;BR.cut.add(i);if(i===BR.B.wires.ans)solve('wires');else strike(`${i+1}. kablo yanlıştı.`)},
+ key:v=>{if(BR.over||BR.done.keypad||BR.kp.includes(v))return;const o=BR.B.keypad.order;if(o[BR.kp.length]===v){BR.kp.push(v);if(BR.kp.length===4)solve('keypad');else render()}else strike('Sembol sırası yanlıştı.')},
+ dial:v=>{if(BR.done.password)return;const [i,d]=v.split(',').map(Number);BR.pw[i]=(BR.pw[i]+d+6)%6;render()},
+ pwgo:()=>{const P=BR.B.password,w=P.dials.map((L,i)=>L[BR.pw[i]]).join('');if(w===P.target)solve('password');else strike(`“${w}” şifre değildi.`)},
+ mv:v=>{if(BR.done.maze)return;const mz=BR.M.mazes[BR.B.maze.i];if(!mazeCan(mz,BR.mz,v)){strike('Labirentte duvara çarptınız.');return}
+  BR.mz+= {R:1,L:-1,D:MZ,U:-MZ}[v];if(BR.mz===BR.B.maze.goal)solve('maze');else render()},
+ newg:g=>{ST[g]={code:newCode(),log:[]};SEL=-1;KM={mode:'m',pend:null};save();publish();go(g)},
+ leave:g=>{ST[g]={code:'',log:[]};SEL=-1;save();publish();render()},
+ joincode:g=>{const c=((document.getElementById('jcode')||{}).value||ST.jcode||'').trim();if(!/^\d{4}$/.test(c)){alertNote('4 haneli kodu gir.');return}ST[g]={code:c,log:[]};save();publish();onRemote();go(g)},
+ join:(v,el)=>{const g=el.dataset.g;ST[g]={code:v,log:[]};save();publish();onRemote();go(g)},
+ pick:v=>{SEL=+v;render()},unsel:()=>{SEL=-1;render()},
+ guess:()=>{if(SEL<0)return;ST.duet.log.push('g'+SEL);SEL=-1;save();publish();render()},
+ pass:()=>{ST.duet.log.push('p');SEL=-1;save();publish();render()},
+ kmode:v=>{KM.mode=v;KM.pend=null;render()},
+ kc:v=>{const [r,c]=v.split(',').map(Number);KM.pend=KM.mode==='m'?['m',r,c]:[KM.mode,Math.min(r,7),Math.min(c,7)];render()},
+ kno:()=>{KM.pend=null;render()},
+ kok:()=>{const P=KM.pend;if(!P)return;const a=`${P[0]} ${P[1]} ${P[2]}`;const before=korState(ST.kor.log).n;const t=ST.kor.log.concat([a]);
+  if(korState(t).n===before){alertNote(P[0]==='m'?'Bu kareye gidemezsin.':'Bu duvar oraya konamaz (çakışıyor ya da yolu tamamen kapatıyor).');return}
+  ST.kor.log=t;KM.pend=null;KM.mode='m';save();publish();render()}};
+function alertNote(t){let n=document.getElementById('toast');if(!n){n=document.createElement('div');n.id='toast';n.className='note bad';n.style.cssText='position:fixed;left:12px;right:12px;bottom:16px;z-index:9;max-width:520px;margin:0 auto;box-shadow:0 8px 24px #0004';document.body.appendChild(n)}
+ n.textContent=t;n.style.display='block';clearTimeout(n._t);n._t=setTimeout(()=>n.style.display='none',2600)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b.dataset.v,b)}});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.n;if(k){ST.notes[k]=t.value;save()}if(t.id==='mcode')ST.manCode=t.value.trim();if(t.id==='jcode')ST.jcode=t.value.trim()});
+if(ST.view==='home')render();
+}
+
+</script>
+</body>
+</html>
